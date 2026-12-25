@@ -1,0 +1,60 @@
+
+name: Extract VanTes Project
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP directly to root
+        run: |
+          set -e
+
+          ZIP="VanTesGroup-VIP-Dark-Premium-APK.zip"
+
+          if [ ! -f "$ZIP" ]; then
+            echo "ZIP tidak ditemukan!"
+            ls -la
+            exit 1
+          fi
+
+          mkdir -p /tmp/vantes
+          unzip -o "$ZIP" -d /tmp/vantes
+
+          ROOT=$(find /tmp/vantes -name settings.gradle -type f | head -n 1 | xargs dirname)
+
+          if [ -z "$ROOT" ]; then
+            echo "settings.gradle tidak ditemukan di dalam ZIP"
+            find /tmp/vantes -maxdepth 4 -type f
+            exit 1
+          fi
+
+          cp -a "$ROOT"/. .
+
+          echo "Project berhasil diekstrak"
+          ls -la
+
+      - name: Verify project
+        run: |
+          test -f settings.gradle
+          test -f app/build.gradle
+          test -f app/src/main/AndroidManifest.xml
+          echo "Semua file utama ditemukan!"
+
+      - name: Commit extracted project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+          git commit -m "Extract VanTes Android project" || echo "No changes"
+          git push
